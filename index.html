@@ -1,0 +1,933 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BRIO Booking System</title>
+    <style>
+        :root {
+            --primary: #0a66c2;
+            --primary-dark: #004182;
+            --bg-dark: #0f172a;
+            --card-bg: #1e293b;
+            --text-light: #f8fafc;
+            --text-muted: #94a3b8;
+            --accent: #38bdf8;
+            --success: #22c55e;
+            --danger: #ef4444;
+            --warning: #eab308;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-dark);
+            color: var(--text-light);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Loading Screen */
+        #loading-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: var(--bg-dark);
+            z-index: 9999;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            transition: opacity 0.5s ease;
+        }
+
+        .loader {
+            border: 4px solid #34495e;
+            border-top: 4px solid var(--accent);
+            border-radius: 50%;
+            width: 60px;
+            height: 60px;
+            animation: spin 1s linear infinite;
+            margin-bottom: 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Navigation */
+        nav {
+            background-color: #020617;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid var(--primary);
+        }
+
+        nav h1 {
+            color: var(--accent);
+            font-size: 1.5rem;
+            letter-spacing: 1px;
+        }
+
+        .nav-links button {
+            background: transparent;
+            border: none;
+            color: var(--text-light);
+            margin-left: 20px;
+            cursor: pointer;
+            font-weight: 600;
+            padding: 8px 16px;
+            border-radius: 4px;
+            transition: 0.3s;
+        }
+
+        .nav-links button:hover {
+            background: rgba(255,255,255,0.1);
+            color: var(--accent);
+        }
+
+        /* Broadcast Ticker */
+        #broadcast-banner {
+            background: #7f1d1d;
+            color: #fca5a5;
+            padding: 10px;
+            text-align: center;
+            font-weight: bold;
+            display: none;
+            border-bottom: 1px solid var(--danger);
+        }
+
+        /* Container Sections */
+        .container {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 0 20px;
+        }
+
+        .view-section {
+            display: none;
+        }
+
+        .active-view {
+            display: block;
+        }
+
+        /* Cards and Forms */
+        .card {
+            background: var(--card-bg);
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            max-width: 500px;
+            margin: 0 auto;
+        }
+
+        .card h2 {
+            margin-bottom: 20px;
+            text-align: center;
+            color: var(--accent);
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: var(--text-muted);
+            font-size: 0.9rem;
+        }
+
+        .form-group input, .form-group select {
+            width: 100%;
+            padding: 10px;
+            background: #0f172a;
+            border: 1px solid #334155;
+            border-radius: 4px;
+            color: white;
+        }
+
+        .form-group input:focus {
+            outline: none;
+            border-color: var(--accent);
+        }
+
+        button.btn {
+            width: 100%;
+            padding: 12px;
+            background: var(--primary);
+            border: none;
+            color: white;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: 0.2s;
+            margin-top: 10px;
+        }
+
+        button.btn:hover {
+            background: var(--primary-dark);
+        }
+
+        .switch-form-link {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 0.9rem;
+            color: var(--text-muted);
+        }
+
+        .switch-form-link span {
+            color: var(--accent);
+            cursor: pointer;
+        }
+
+        /* Credits Section */
+        .credits-list {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .credit-item {
+            background: #0f172a;
+            padding: 15px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-left: 4px solid var(--accent);
+        }
+
+        .credit-name {
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+
+        .credit-role {
+            color: var(--text-muted);
+        }
+
+        /* Seat Layout */
+        .seat-grid {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 8px;
+            margin: 20px 0;
+            background: #0f172a;
+            padding: 15px;
+            border-radius: 6px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .seat {
+            background: var(--success);
+            color: white;
+            text-align: center;
+            padding: 8px 0;
+            font-size: 0.8rem;
+            font-weight: bold;
+            border-radius: 4px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .seat.booked {
+            background: var(--danger);
+            cursor: not-allowed;
+        }
+
+        .seat.selected {
+            background: var(--warning);
+            color: black;
+        }
+
+        /* Tables for Admin/Lists */
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            background: var(--card-bg);
+            border-radius: 6px;
+            overflow: hidden;
+        }
+
+        th, td {
+            padding: 12px 15px;
+            text-align: left;
+            border-bottom: 1px solid #334155;
+        }
+
+        th {
+            background-color: #020617;
+            color: var(--accent);
+        }
+
+        .badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8rem;
+            font-weight: bold;
+        }
+
+        .badge-confirmed { background: rgba(34, 197, 94, 0.2); color: #4ade80; }
+        .badge-waiting { background: rgba(234, 179, 8, 0.2); color: #fde047; }
+        .badge-cancelled { background: rgba(239, 68, 68, 0.2); color: #fca5a5; }
+
+        .admin-actions button {
+            padding: 4px 8px;
+            margin-right: 5px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Loading Screen -->
+    <div id="loading-screen">
+        <div class="loader"></div>
+        <h2 style="color: var(--accent); letter-spacing: 2px;">BRIO BOOKING SYSTEM</h2>
+        <p style="color: var(--text-muted); margin-top: 10px;">Loading assets...</p>
+    </div>
+
+    <!-- Navigation -->
+    <nav>
+        <h1 onclick="showView('dashboard')" style="cursor:pointer;">🚆 BRIO Booking System</h1>
+        <div class="nav-links" id="nav-links">
+            <!-- Dynamic links generated by JS based on login state -->
+        </div>
+    </nav>
+
+    <!-- Delay Broadcast Ticker -->
+    <div id="broadcast-banner"></div>
+
+    <div class="container">
+
+        <!-- 1. AUTH SECTION: LOGIN -->
+        <div id="view-login" class="view-section card active-view">
+            <h2>Sign In</h2>
+            <div class="form-group">
+                <label>Roblox Username</label>
+                <input type="text" id="login-roblox" placeholder="Enter Roblox Username">
+            </div>
+            <div class="form-group">
+                <label>Passcode</label>
+                <input type="password" id="login-passcode" placeholder="Enter Passcode">
+            </div>
+            <button class="btn" onclick="handleLogin()">Login</button>
+            <div class="switch-form-link">
+                Don't have an account? <span onclick="showView('register')">Register here</span><br><br>
+                <span onclick="showView('forgot')">Forgot Passcode?</span>
+            </div>
+        </div>
+
+        <!-- 2. AUTH SECTION: REGISTER -->
+        <div id="view-register" class="view-section card">
+            <h2>Create Account</h2>
+            <div class="form-group">
+                <label>Roblox Username</label>
+                <input type="text" id="reg-roblox" placeholder="Username must match Roblox">
+            </div>
+            <div class="form-group">
+                <label>Discord Username</label>
+                <input type="text" id="reg-discord" placeholder="Username#0000 or global handle">
+            </div>
+            <div class="form-group">
+                <label>Passcode</label>
+                <input type="password" id="reg-passcode" placeholder="Set a secure passcode">
+            </div>
+            <button class="btn" onclick="handleRegister()">Register</button>
+            <div class="switch-form-link">
+                Already registered? <span onclick="showView('login')">Login here</span>
+            </div>
+        </div>
+
+        <!-- 3. AUTH SECTION: FORGOT PASSWORD -->
+        <div id="view-forgot" class="view-section card">
+            <h2>Reset Passcode</h2>
+            <div class="form-group">
+                <label>Roblox Username</label>
+                <input type="text" id="forgot-roblox" placeholder="Enter your Roblox account">
+            </div>
+            <div class="form-group">
+                <label>New Passcode</label>
+                <input type="password" id="forgot-new-passcode" placeholder="Enter new passcode">
+            </div>
+            <div class="form-group">
+                <label>Confirm New Passcode</label>
+                <input type="password" id="forgot-confirm-passcode" placeholder="Rewrite new passcode">
+            </div>
+            <button class="btn" onclick="handleForgotPassword()">Update Passcode</button>
+            <div class="switch-form-link">
+                Remembered it? <span onclick="showView('login')">Back to login</span>
+            </div>
+        </div>
+
+        <!-- 4. MAIN USER DASHBOARD / BOOKING SYSTEM -->
+        <div id="view-dashboard" class="view-section">
+            <h2 style="margin-bottom: 20px;">Book Your Indian Railways Ticket</h2>
+            
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px;">
+                <!-- Booking Step 1 -->
+                <div class="card" style="margin:0; max-width: 100%;">
+                    <h3>Select Journey Details</h3>
+                    <div class="form-group" style="margin-top:15px;">
+                        <label>Select Train</label>
+                        <select id="book-train" onchange="resetSeatSelection()"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Travel Class</label>
+                        <select id="book-class" onchange="resetSeatSelection()">
+                            <option value="1st AC">1st AC (1A)</option>
+                            <option value="2nd AC">2nd AC (2A)</option>
+                            <option value="3rd AC">3rd AC (3A)</option>
+                            <option value="Sleeper">Sleeper (SL)</option>
+                            <option value="Chair Car">Chair Car (CC)</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Date of Journey</label>
+                        <input type="date" id="book-date">
+                    </div>
+                    <div class="form-group">
+                        <label>Passenger Name</label>
+                        <input type="text" id="book-passenger-name" placeholder="Enter traveler's name">
+                    </div>
+                    <p style="font-size:0.85rem; color:var(--text-muted);">* You can select up to 6 seats per transaction.</p>
+                </div>
+
+                <!-- Seat Grid Selector Box -->
+                <div class="card" style="margin:0; max-width: 100%;">
+                    <h3>Select Seats (<span id="selected-count">0</span>/6 chosen)</h3>
+                    <div class="seat-grid" id="seat-layout-container">
+                        <!-- 120 Seats loaded dynamically -->
+                    </div>
+                    <button class="btn" onclick="processBooking()">Confirm & Book Ticket</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 5. PNR STATUS CHECKER -->
+        <div id="view-pnr" class="view-section card">
+            <h2>Check PNR Status</h2>
+            <div class="form-group">
+                <label>Enter 10-Digit PNR Number</label>
+                <input type="text" id="pnr-input" placeholder="e.g. 4321098765">
+            </div>
+            <button class="btn" onclick="checkPnrStatus()">Search PNR</button>
+
+            <div id="pnr-result-box" style="margin-top: 20px; display: none; background: #0f172a; padding: 15px; border-radius: 4px;">
+                <h4 style="color:var(--accent); margin-bottom:10px;">Passenger Reservation Details</h4>
+                <p><strong>Passenger:</strong> <span id="pnr-res-name"></span></p>
+                <p><strong>Train:</strong> <span id="pnr-res-train"></span></p>
+                <p><strong>Class:</strong> <span id="pnr-res-class"></span></p>
+                <p><strong>Date:</strong> <span id="pnr-res-date"></span></p>
+                <p><strong>Seats:</strong> <span id="pnr-res-seats"></span></p>
+                <p style="margin-top:10px;"><strong>Status:</strong> <span id="pnr-res-status" class="badge"></span></p>
+            </div>
+        </div>
+
+        <!-- 6. ADMIN PANEL -->
+        <div id="view-admin" class="view-section">
+            <h2 style="color: var(--danger); margin-bottom: 20px;">Admin Command Console</h2>
+            
+            <div style="display:grid; grid-template-columns: 1fr 2fr; gap: 30px;">
+                <!-- Left Control: Trains & Broadcasts -->
+                <div style="display:flex; flex-direction:column; gap:20px;">
+                    <div class="card" style="margin:0; width:100%;">
+                        <h3>Manage Fleet</h3>
+                        <div class="form-group" style="margin-top:10px;">
+                            <label>Train Number</label>
+                            <input type="text" id="admin-train-no" placeholder="e.g. 12301">
+                        </div>
+                        <div class="form-group">
+                            <label>Train Name</label>
+                            <input type="text" id="admin-train-name" placeholder="e.g. Rajdhani Express">
+                        </div>
+                        <button class="btn" style="background:var(--success);" onclick="addTrainByAdmin()">Add Train</button>
+                    </div>
+
+                    <div class="card" style="margin:0; width:100%;">
+                        <h3>Delay Broadcast</h3>
+                        <div class="form-group" style="margin-top:10px;">
+                            <label>Alert Message</label>
+                            <input type="text" id="admin-broadcast-msg" placeholder="Type delay or system notice...">
+                        </div>
+                        <button class="btn" style="background:var(--warning); color:black;" onclick="setBroadcast()">Publish Notice</button>
+                        <button class="btn" style="background:#475569;" onclick="clearBroadcast()">Clear Notice</button>
+                    </div>
+                </div>
+
+                <!-- Right Control: Master Train List -->
+                <div class="card" style="margin:0; max-width:100%;">
+                    <h3>Active Running Trains</h3>
+                    <table id="admin-trains-table">
+                        <thead>
+                            <tr>
+                                <th>Train No.</th>
+                                <th>Train Name</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Bottom Control: Ticket Matrix & User List -->
+            <div class="card" style="margin-top:30px; max-width:100%;">
+                <h3>Active Passenger Registry & Booked Tickets</h3>
+                <div style="overflow-x: auto;">
+                    <table id="admin-tickets-table">
+                        <thead>
+                            <tr>
+                                <th>PNR</th>
+                                <th>User (Roblox)</th>
+                                <th>Passenger</th>
+                                <th>Train</th>
+                                <th>Seats</th>
+                                <th>Status</th>
+                                <th>Action Panel</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top:30px; max-width:100%;">
+                <h3>Registered Accounts Directory</h3>
+                <table id="admin-users-table">
+                    <thead>
+                        <tr>
+                            <th>Roblox Handle</th>
+                            <th>Discord Handle</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- 7. CREDITS SECTION -->
+        <div id="view-credits" class="view-section card">
+            <h2>Development & Management Credits</h2>
+            <div class="credits-list">
+                <div class="credit-item">
+                    <span class="credit-name">Solo 👑</span>
+                    <span class="credit-role">Owner</span>
+                </div>
+                <div class="credit-item">
+                    <span class="credit-name">Samar 👔</span>
+                    <span class="credit-role">CEO</span>
+                </div>
+                <div class="credit-item">
+                    <span class="credit-name">Voltrix 💻</span>
+                    <span class="credit-role">Website Maker</span>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        // Core Database Arrays (Simulating Server State via localStorage initialization)
+        let systemUsers = JSON.parse(localStorage.getItem('brio_users')) || [
+            { roblox: "GuestPlayer", discord: "guest#0000", passcode: "123" }
+        ];
+        
+        let systemTrains = JSON.parse(localStorage.getItem('brio_trains')) || [
+            { no: "12301", name: "Howrah Rajdhani Express" },
+            { no: "12951", name: "Mumbai Rajdhani Express" },
+            { no: "12002", name: "New Delhi Shatabdi Express" }
+        ];
+
+        let systemTickets = JSON.parse(localStorage.getItem('brio_tickets')) || [];
+        let systemBroadcast = localStorage.getItem('brio_broadcast') || "";
+
+        let activeUser = null;
+        let adminAuthenticated = false;
+
+        // Initialization runtime
+        window.addEventListener('DOMContentLoaded', () => {
+            renderBroadcastBar();
+            populateTrainDropdowns();
+            generateSeatMap();
+            refreshNavLinks();
+            
+            // Artificial Loading Screen sequence for snappy modern feel
+            setTimeout(() => {
+                const loader = document.getElementById('loading-screen');
+                loader.style.opacity = '0';
+                setTimeout(() => loader.style.display = 'none', 500);
+            }, 1200);
+        });
+
+        // Utilities & Sync functions
+        function syncDB() {
+            localStorage.setItem('brio_users', JSON.stringify(systemUsers));
+            localStorage.setItem('brio_trains', JSON.stringify(systemTrains));
+            localStorage.setItem('brio_tickets', JSON.stringify(systemTickets));
+            localStorage.setItem('brio_broadcast', systemBroadcast);
+        }
+
+        function triggerLoadingAnimation(callback) {
+            const loader = document.getElementById('loading-screen');
+            loader.style.display = 'flex';
+            loader.style.opacity = '1';
+            setTimeout(() => {
+                callback();
+                loader.style.opacity = '0';
+                setTimeout(() => loader.style.display = 'none', 500);
+            }, 800);
+        }
+
+        function showView(viewId) {
+            document.querySelectorAll('.view-section').forEach(section => {
+                section.classList.remove('active-view');
+            });
+            document.getElementById(`view-${viewId}`).classList.add('active-view');
+            
+            if(viewId === 'admin') renderAdminPanel();
+            if(viewId === 'dashboard') generateSeatMap();
+        }
+
+        function refreshNavLinks() {
+            const nav = document.getElementById('nav-links');
+            if (!activeUser && !adminAuthenticated) {
+                nav.innerHTML = `
+                    <button onclick="showView('login')">Login</button>
+                    <button onclick="showView('register')">Register</button>
+                    <button onclick="showView('credits')">Credits</button>
+                `;
+            } else {
+                let adminBtn = adminAuthenticated ? `<button onclick="showView('admin')" style="color:var(--danger)">Admin Panel</button>` : `<button onclick="promptAdminAccess()" style="color:var(--text-muted)">Admin Login</button>`;
+                nav.innerHTML = `
+                    <button onclick="showView('dashboard')">Book Ticket</button>
+                    <button onclick="showView('pnr')">Check PNR</button>
+                    ${adminBtn}
+                    <button onclick="showView('credits')">Credits</button>
+                    <button onclick="handleLogout()" style="color:var(--warning)">Logout</button>
+                `;
+            }
+        }
+
+        // Authentication Controller Matrix
+        function handleRegister() {
+            const roblox = document.getElementById('reg-roblox').value.trim();
+            const discord = document.getElementById('reg-discord').value.trim();
+            const passcode = document.getElementById('reg-passcode').value.trim();
+
+            if(!roblox || !discord || !passcode) return alert("Fill out all operational registration fields!");
+            if(systemUsers.some(u => u.roblox.toLowerCase() === roblox.toLowerCase())) return alert("User handle already registered.");
+
+            systemUsers.push({ roblox, discord, passcode });
+            syncDB();
+            
+            triggerLoadingAnimation(() => {
+                activeUser = roblox;
+                refreshNavLinks();
+                showView('dashboard');
+            });
+        }
+
+        function handleLogin() {
+            const roblox = document.getElementById('login-roblox').value.trim();
+            const passcode = document.getElementById('login-passcode').value.trim();
+
+            const user = systemUsers.find(u => u.roblox.toLowerCase() === roblox.toLowerCase() && u.passcode === passcode);
+            if(!user) return alert("Invalid Username or Security Passcode configuration!");
+
+            triggerLoadingAnimation(() => {
+                activeUser = user.roblox;
+                refreshNavLinks();
+                showView('dashboard');
+            });
+        }
+
+        function handleForgotPassword() {
+            const roblox = document.getElementById('forgot-roblox').value.trim();
+            const newPass = document.getElementById('forgot-new-passcode').value.trim();
+            const confirmPass = document.getElementById('forgot-confirm-passcode').value.trim();
+
+            if(!roblox || !newPass || !confirmPass) return alert("Please complete form queries.");
+            if(newPass !== confirmPass) return alert("Passcodes mismatch configuration error.");
+
+            const userIndex = systemUsers.findIndex(u => u.roblox.toLowerCase() === roblox.toLowerCase());
+            if(userIndex === -1) return alert("No registered records match specified user credentials.");
+
+            systemUsers[userIndex].passcode = newPass;
+            syncDB();
+            
+            alert("Security passcode reconfiguration complete. Proceed to Login module.");
+            showView('login');
+        }
+
+        function promptAdminAccess() {
+            const secret = prompt("Input System Administrator Gateway Password:");
+            if (secret === "BRIOBOOKING") {
+                adminAuthenticated = true;
+                refreshNavLinks();
+                showView('admin');
+            } else if (secret !== null) {
+                alert("Unauthorized Access Attempt Terminated.");
+            }
+        }
+
+        function handleLogout() {
+            activeUser = null;
+            adminAuthenticated = false;
+            refreshNavLinks();
+            showView('login');
+        }
+
+        // Dropdown Builders
+        function populateTrainDropdowns() {
+            const dropdown = document.getElementById('book-train');
+            dropdown.innerHTML = systemTrains.map(t => `<option value="${t.no}">${t.no} - ${t.name}</option>`).join('');
+        }
+
+        // Ticketing & Grid Array Engine
+        function generateSeatMap() {
+            const container = document.getElementById('seat-layout-container');
+            container.innerHTML = "";
+            
+            const selectedTrain = document.getElementById('book-train').value;
+            const selectedClass = document.getElementById('book-class').value;
+            const selectedDate = document.getElementById('book-date').value;
+
+            // Track active allocations inside specified parameters
+            const filteredBookedSeats = [];
+            systemTickets.forEach(ticket => {
+                if (ticket.trainNo === selectedTrain && ticket.travelClass === selectedClass && ticket.date === selectedDate && ticket.status !== 'Cancelled') {
+                    ticket.seats.forEach(s => filteredBookedSeats.push(s));
+                }
+            });
+
+            for (let i = 1; i <= 120; i++) {
+                const seatElement = document.createElement('div');
+                seatElement.classList.add('seat');
+                seatElement.innerText = i;
+
+                if (filteredBookedSeats.includes(i)) {
+                    seatElement.classList.add('booked');
+                } else {
+                    seatElement.onclick = () => toggleSeatSelection(seatElement, i);
+                }
+                container.appendChild(seatElement);
+            }
+            updateSeatCounter();
+        }
+
+        function toggleSeatSelection(element, seatNumber) {
+            const currentlySelected = document.querySelectorAll('.seat.selected');
+            if (element.classList.contains('selected')) {
+                element.classList.remove('selected');
+            } else {
+                if (currentlySelected.length >= 6) {
+                    return alert("Operational limitation: Cannot exceed maximum reservation of 6 tickets concurrently!");
+                }
+                element.classList.add('selected');
+            }
+            updateSeatCounter();
+        }
+
+        function updateSeatCounter() {
+            const count = document.querySelectorAll('.seat.selected').length;
+            document.getElementById('selected-count').innerText = count;
+        }
+
+        function resetSeatSelection() {
+            generateSeatMap();
+        }
+
+        function processBooking() {
+            if (!activeUser) return alert("System authentication required to access reservation matrix.");
+            
+            const trainNo = document.getElementById('book-train').value;
+            const travelClass = document.getElementById('book-class').value;
+            const date = document.getElementById('book-date').value;
+            const passengerName = document.getElementById('book-passenger-name').value.trim();
+            const selectedSeats = Array.from(document.querySelectorAll('.seat.selected')).map(el => parseInt(el.innerText));
+
+            if (!date) return alert("Please select a target travel itinerary schedule date.");
+            if (!passengerName) return alert("Primary passenger field validation missing.");
+            if (selectedSeats.length === 0) return alert("Select at minimum 1 compartment seat configuration allocations.");
+
+            // Calculate current parameters to check if auto-overflowing to waitlist occurs
+            const bookedForCurrentConfig = systemTickets.reduce((acc, curr) => {
+                if(curr.trainNo === trainNo && curr.travelClass === travelClass && curr.date === date && curr.status !== 'Cancelled') {
+                    return acc + curr.seats.length;
+                }
+                return acc;
+            }, 0);
+
+            let calculatedStatus = "Confirmed";
+            if (bookedForCurrentConfig >= 120) {
+                calculatedStatus = "Waiting";
+            }
+
+            const generatedPNR = Math.floor(1000000000 + Math.random() * 9000000000).toString();
+            const trainObj = systemTrains.find(t => t.no === trainNo);
+
+            const newTicket = {
+                pnr: generatedPNR,
+                byUser: activeUser,
+                passengerName,
+                trainNo,
+                trainName: trainObj.name,
+                travelClass,
+                date,
+                seats: selectedSeats,
+                status: calculatedStatus
+            };
+
+            systemTickets.push(newTicket);
+            syncDB();
+            alert(`Reservation successful! PNR Created: ${generatedPNR}. Base status state: ${calculatedStatus}`);
+            generateSeatMap();
+            document.getElementById('book-passenger-name').value = "";
+        }
+
+        // PNR Interface
+        function checkPnrStatus() {
+            const targetPnr = document.getElementById('pnr-input').value.trim();
+            const ticket = systemTickets.find(t => t.pnr === targetPnr);
+            const box = document.getElementById('pnr-result-box');
+
+            if (!ticket) {
+                box.style.display = 'none';
+                return alert("No active passenger dynamic record found mapping specified parameter values.");
+            }
+
+            document.getElementById('pnr-res-name').innerText = ticket.passengerName;
+            document.getElementById('pnr-res-train').innerText = `${ticket.trainNo} - ${ticket.trainName}`;
+            document.getElementById('pnr-res-class').innerText = ticket.travelClass;
+            document.getElementById('pnr-res-date').innerText = ticket.date;
+            document.getElementById('pnr-res-seats').innerText = ticket.seats.join(', ');
+            
+            const badge = document.getElementById('pnr-res-status');
+            badge.innerText = ticket.status.toUpperCase();
+            badge.className = `badge badge-${ticket.status.toLowerCase()}`;
+            
+            box.style.display = 'block';
+        }
+
+        // Admin Dash Rendering & Logic Controls
+        function renderAdminPanel() {
+            if(!adminAuthenticated) return;
+
+            // Notice Board Sync
+            document.getElementById('admin-broadcast-msg').value = systemBroadcast;
+
+            // Populate Account list
+            const userBody = document.querySelector('#admin-users-table tbody');
+            userBody.innerHTML = systemUsers.map(u => `
+                <tr><td>${u.roblox}</td><td>${u.discord}</td></tr>
+            `).join('');
+
+            // Populate Train List Controls
+            const trainBody = document.querySelector('#admin-trains-table tbody');
+            trainBody.innerHTML = systemTrains.map(t => `
+                <tr>
+                    <td>${t.no}</td>
+                    <td>${t.name}</td>
+                    <td><button style="background:var(--danger); border:none; padding:5px 10px; color:white; border-radius:4px; cursor:pointer;" onclick="deleteTrainByAdmin('${t.no}')">Delete</button></td>
+                </tr>
+            `).join('');
+
+            // Populate Ticket Status Modifier Panels
+            const ticketBody = document.querySelector('#admin-tickets-table tbody');
+            ticketBody.innerHTML = systemTickets.map(t => `
+                <tr>
+                    <td><strong>${t.pnr}</strong></td>
+                    <td>${t.byUser}</td>
+                    <td>${t.passengerName}</td>
+                    <td>${t.trainNo} (${t.travelClass})</td>
+                    <td>${t.seats.join(',')}</td>
+                    <td><span class="badge badge-${t.status.toLowerCase()}">${t.status}</span></td>
+                    <td class="admin-actions">
+                        <button style="background:var(--success); color:white;" onclick="modifyTicketStatus('${t.pnr}', 'Confirmed')">Confirm</button>
+                        <button style="background:var(--warning); color:black;" onclick="modifyTicketStatus('${t.pnr}', 'Waiting')">Wait</button>
+                        <button style="background:var(--danger); color:white;" onclick="modifyTicketStatus('${t.pnr}', 'Cancelled')">Cancel</button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function addTrainByAdmin() {
+            const no = document.getElementById('admin-train-no').value.trim();
+            const name = document.getElementById('admin-train-name').value.trim();
+
+            if(!no || !name) return alert("Verify core fleet data entry strings parameters.");
+            if(systemTrains.some(t => t.no === no)) return alert("Identity collision: Train number already registered.");
+
+            systemTrains.push({ no, name });
+            syncDB();
+            populateTrainDropdowns();
+            renderAdminPanel();
+            
+            document.getElementById('admin-train-no').value = "";
+            document.getElementById('admin-train-name').value = "";
+        }
+
+        function deleteTrainByAdmin(trainNo) {
+            if(confirm(`Confirm operational purging of Train allocation index: ${trainNo}?`)) {
+                systemTrains = systemTrains.filter(t => t.no !== trainNo);
+                syncDB();
+                populateTrainDropdowns();
+                renderAdminPanel();
+            }
+        }
+
+        function modifyTicketStatus(pnr, newStatus) {
+            const index = systemTickets.findIndex(t => t.pnr === pnr);
+            if(index !== -1) {
+                systemTickets[index].status = newStatus;
+                syncDB();
+                renderAdminPanel();
+            }
+        }
+
+        function setBroadcast() {
+            const msg = document.getElementById('admin-broadcast-msg').value.trim();
+            systemBroadcast = msg;
+            syncDB();
+            renderBroadcastBar();
+            alert("Universal broadcast ticker cache refreshed.");
+        }
+
+        function clearBroadcast() {
+            systemBroadcast = "";
+            document.getElementById('admin-broadcast-msg').value = "";
+            syncDB();
+            renderBroadcastBar();
+        }
+
+        function renderBroadcastBar() {
+            const banner = document.getElementById('broadcast-banner');
+            if (systemBroadcast) {
+                banner.innerText = `⚠️ SYSTEM ADVISORY DIRECTIVE: ${systemBroadcast}`;
+                banner.style.display = 'block';
+            } else {
+                banner.style.display = 'none';
+            }
+        }
+    </script>
+</body>
+</html>
